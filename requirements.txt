@@ -1,0 +1,10 @@
+herbie-data>=2026.11.0
+cfgrib
+eccodes
+xarray
+cartopy
+matplotlib
+numpy
+scipy
+requests
+pillow
