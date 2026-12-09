@@ -1,1 +1,69 @@
+name: Build SLD 45 brief maps
 
+on:
+  schedule:
+    - cron: "40 8 * * *"    # ~04:40 ET  (00Z GFS/ECMWF, 06Z HRRR/RRFS)
+    - cron: "40 20 * * *"   # ~16:40 ET  (12Z GFS/ECMWF, 18Z HRRR/RRFS)
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "Probe only (print cycles + GRIB inventory matches, no deploy)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Cache Natural Earth shapefiles
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/cartopy
+          key: cartopy-ne-50m-v1
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -c "import herbie; print('Herbie', herbie.__version__)"
+
+      - name: Probe data sources
+        if: ${{ inputs.probe }}
+        run: python render_maps.py --probe
+
+      - name: Render maps
+        if: ${{ !inputs.probe }}
+        run: python render_maps.py
+
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ !inputs.probe }}
+        with:
+          path: site
+
+  deploy:
+    if: ${{ !inputs.probe }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
