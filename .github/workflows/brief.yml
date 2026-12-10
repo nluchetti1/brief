@@ -2,8 +2,9 @@ name: Build SLD 45 brief maps
 
 on:
   schedule:
-    - cron: "40 8 * * *"    # ~04:40 ET  (00Z GFS/ECMWF, 06Z HRRR/RRFS)
-    - cron: "40 20 * * *"   # ~16:40 ET  (12Z GFS/ECMWF, 18Z HRRR/RRFS)
+    # Every 3 h at :17 past (00:17, 03:17 ... 21:17 UTC = 7:17p, 10:17p, 1:17a ... 4:17p ET).
+    # Off the top of the hour because GitHub delays :00 schedules the most.
+    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       probe:
@@ -18,7 +19,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false   # let a running build finish its deploy
 
 jobs:
   build:
